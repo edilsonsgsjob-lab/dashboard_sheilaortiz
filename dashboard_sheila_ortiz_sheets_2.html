@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Instagram Analytics – Sheila Ortiz</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#F0F2F5;--card:#fff;--border:#E4E6EA;--text:#1C1E21;--muted:#65676B;
+  --blue:#0866FF;--green:#23C552;--red:#F84F39;--orange:#F5A623;
+  --purple:#7B4FF0;--teal:#00C4B3;--pink:#DD2A7B;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+.topbar{background:var(--card);border-bottom:1px solid var(--border);padding:0 24px;display:flex;align-items:center;height:60px;position:sticky;top:0;z-index:200;gap:14px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:15px;color:var(--text);flex-shrink:0}
+.brand-icon{width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,#F58529,#DD2A7B 50%,#515BD4);display:flex;align-items:center;justify-content:center}
+.brand-icon svg{width:18px;height:18px}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.last-update{font-size:11px;color:var(--muted)}
+.upload-btn{background:var(--blue);color:#fff;border:none;padding:8px 18px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;transition:background .15s;white-space:nowrap}
+.upload-btn:hover{background:#0554d4}
+.tabnav{background:var(--card);border-bottom:1px solid var(--border);padding:0 24px;display:flex;gap:2px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.tabnav::-webkit-scrollbar{height:0}
+.tab{padding:14px 18px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap;transition:all .15s;user-select:none}
+.tab:hover{color:var(--blue)}
+.tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+
+/* FILTER BAR */
+.filterbar{background:var(--card);border-bottom:1px solid var(--border);padding:10px 24px;display:flex;align-items:center;flex-wrap:wrap;gap:10px;position:sticky;top:60px;z-index:150;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.filter-label{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;flex-shrink:0;margin-right:4px}
+.filter-pills{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.fp{border:1.5px solid var(--border);background:transparent;color:var(--muted);font-size:12px;font-weight:600;padding:5px 14px;border-radius:20px;cursor:pointer;transition:all .15s;white-space:nowrap;font-family:inherit}
+.fp:hover{border-color:var(--blue);color:var(--blue);background:#EEF3FF}
+.fp.active{background:var(--blue);border-color:var(--blue);color:#fff}
+.fsep{width:1px;height:22px;background:var(--border);flex-shrink:0;margin:0 2px}
+.custom-wrap{display:none;align-items:center;gap:8px;flex-wrap:wrap}
+.custom-wrap.open{display:flex}
+.cw-label{font-size:11px;font-weight:600;color:var(--muted)}
+.cw-sel{border:1.5px solid var(--border);background:#fff;color:var(--text);font-size:12px;font-weight:600;padding:5px 10px;border-radius:8px;cursor:pointer;font-family:inherit;outline:none;transition:border .15s}
+.cw-sel:focus{border-color:var(--blue)}
+.cw-apply{background:var(--blue);color:#fff;border:none;padding:5px 14px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;transition:background .15s}
+.cw-apply:hover{background:#0554d4}
+.period-badge{font-size:11px;font-weight:700;color:var(--blue);background:#EEF3FF;padding:4px 10px;border-radius:20px;white-space:nowrap;margin-left:auto}
+
+/* MAIN */
+.main{padding:24px;max-width:1440px;margin:0 auto}
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:14px;margin-bottom:20px}
+.kpi-card{background:var(--card);border-radius:12px;padding:18px 20px;border:1px solid var(--border);border-top-width:3px;overflow:hidden}
+.kpi-card.c-blue{border-top-color:var(--blue)}
+.kpi-card.c-green{border-top-color:var(--green)}
+.kpi-card.c-red{border-top-color:var(--red)}
+.kpi-card.c-orange{border-top-color:var(--orange)}
+.kpi-card.c-purple{border-top-color:var(--purple)}
+.kpi-card.c-teal{border-top-color:var(--teal)}
+.kpi-card.c-pink{border-top-color:var(--pink)}
+.kpi-lbl{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:6px}
+.kpi-val{font-size:26px;font-weight:800;color:var(--text);line-height:1;margin-bottom:5px}
+.kpi-delta{font-size:11px;font-weight:700}
+.kpi-delta.up{color:var(--green)}.kpi-delta.down{color:var(--red)}
+.kpi-sub{font-size:10px;color:var(--muted);margin-top:3px}
+.chart-row{display:grid;gap:14px;margin-bottom:14px}
+.col-1{grid-template-columns:1fr}
+.col-2{grid-template-columns:1fr 1fr}
+.col-3{grid-template-columns:2fr 1fr}
+.col-dem{grid-template-columns:1fr 1fr}
+.chart-card{background:var(--card);border-radius:12px;padding:20px;border:1px solid var(--border)}
+.chart-head{margin-bottom:14px}
+.chart-title{font-size:14px;font-weight:700;color:var(--text)}
+.chart-sub{font-size:11px;color:var(--muted);margin-top:3px}
+.tab-content{display:none}.tab-content.active{display:block}
+.pill-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.pill{background:#EEF3FF;color:var(--blue);font-size:12px;font-weight:600;padding:6px 14px;border-radius:20px}
+.nota{background:#FFF8E1;border:1px solid #FFD54F;border-radius:8px;padding:8px 14px;font-size:11px;color:#795548;margin-bottom:16px;display:flex;align-items:center;gap:6px}
+@media(max-width:900px){.col-2,.col-3,.col-dem{grid-template-columns:1fr}.kpi-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:500px){.kpi-grid{grid-template-columns:1fr}.main{padding:12px}.topbar,.tabnav,.filterbar{padding-left:12px;padding-right:12px}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <div class="brand-icon">
+      <svg viewBox="0 0 24 24" fill="none">
+        <circle cx="12" cy="12" r="5" stroke="white" stroke-width="1.8"/>
+        <circle cx="17.5" cy="6.5" r="1.3" fill="white"/>
+        <rect x="3" y="3" width="18" height="18" rx="5" stroke="white" stroke-width="1.8"/>
+      </svg>
+    </div>
+    <span>Sheila Ortiz</span>
+  </div>
+  <div class="topbar-right">
+    <span class="last-update" id="lastUpdate">🔄 Carregando do Google Sheets...</span>
+    <button class="upload-btn" onclick="syncFromSheets()" id="syncBtn">🔄 Atualizar Agora</button>
+  </div>
+</div>
+
+<div class="tabnav">
+  <div class="tab active" data-tab="overview">📊 Visão Geral</div>
+  <div class="tab" data-tab="seguidores">👥 Seguidores</div>
+  <div class="tab" data-tab="engajamento">❤️ Engajamento</div>
+  <div class="tab" data-tab="alcance">📡 Alcance</div>
+  <div class="tab" data-tab="audiencia">🎯 Audiência</div>
+  <div class="tab" data-tab="comportamento">🔗 Comportamento</div>
+</div>
+
+<!-- FILTER BAR -->
+<div class="filterbar">
+  <span class="filter-label">Período</span>
+  <div class="filter-pills">
+    <button class="fp" data-q="1" onclick="setQuick(1,this)">Último mês</button>
+    <button class="fp" data-q="3" onclick="setQuick(3,this)">Últimos 3 meses</button>
+    <button class="fp" data-q="6" onclick="setQuick(6,this)">Últimos 6 meses</button>
+    <button class="fp active" data-q="0" onclick="setQuick(0,this)">Todo o período</button>
+  </div>
+  <div class="fsep"></div>
+  <button class="fp" id="btnCustom" onclick="toggleCustom()">✦ Personalizado</button>
+  <div class="custom-wrap" id="customWrap">
+    <span class="cw-label">De</span>
+    <select class="cw-sel" id="selFrom"></select>
+    <span class="cw-label">até</span>
+    <select class="cw-sel" id="selTo"></select>
+    <button class="cw-apply" onclick="applyCustom()">Aplicar</button>
+  </div>
+  <span class="period-badge" id="periodBadge">Ago/25 – Abr/26*</span>
+</div>
+
+<div class="main">
+
+<!-- VISÃO GERAL -->
+<div class="tab-content active" id="tab-overview">
+  <div class="nota" id="nota-ov">⚠️ Abr/26: dados parciais (01–19). Métricas do mês atual podem estar abaixo do real.</div>
+  <div class="kpi-grid" id="kpi-overview"></div>
+  <div class="chart-row col-2">
+    <div class="chart-card"><div class="chart-head"><div class="chart-title">Visualizações por Mês</div><div class="chart-sub">Total de views no conteúdo publicado</div></div><canvas id="c-viz" height="220"></canvas></div>
+    <div class="chart-card"><div class="chart-head"><div class="chart-title">Contas Alcançadas</div><div class="chart-sub">Contas únicas que viram ao menos 1 post</div></div><canvas id="c-alc-ov" height="220"></canvas></div>
+  </div>
+  <div class="chart-row col-2">
+    <div class="chart-card"><div class="chart-head"><div class="chart-title">Engajamento Total</div><div class="chart-sub">Curtidas + Comentários + Compartilhamentos + Repost</div></div><canvas id="c-eng-ov" height="220"></canvas></div>
+    <div class="chart-card"><div class="chart-head"><div class="chart-title">Crescimento de Seguidores</div><div class="chart-sub">Ganhos vs Perdas no período</div></div><canvas id="c-seg-ov" height="220"></canvas></div>
+  </div>
+</div>
+
+<!-- SEGUIDORES -->
+<div class="tab-content" id="tab-seguidores">
+  <div class="kpi-grid" id="kpi-seg"></div>
+  <div class="chart-row col-1"><div class="chart-card"><div class="chart-head"><div class="chart-title">Evolução Total de Seguidores</div><div class="chart-sub">Base ao final de cada mês no período</div></div><canvas id="c-seg-line" height="220"></canvas></div></div>
+  <div class="chart-row col-2">
+    <div class="chart-card"><div class="chart-head"><div class="chart-title">Ganhos vs Perdas</div><div class="chart-sub">Novos seguidores e unfollows mensais</div></div><canvas id="c-gp" height="240"></canvas></div>
+    <div class="chart-card"><div class="chart-head"><div class="chart-title">Crescimento Líquido</div><div class="chart-sub">Ganhos menos perdas por mês</div></div><canvas id="c-liq" height="240"></canvas></div>
+  </div>
+</div>
+
+<!-- ENGAJAMENTO -->
+<div class="tab-content" id="tab-engajamento">
+  <div class="kpi-grid" id="kpi-eng"></div>
+  <div class="chart-row col-1"><div class="chart-card"><div class="chart-head"><div class="chart-title">Breakdown de Engajamento</div><div class="chart-sub">Distribuição por tipo no período selecionado</div></div><canvas id="c-eng-stack" height="240"></canvas></div></div>
+  <div class="chart-row col-3">
+    <div class="chart-card"><div class="chart-head"><div class="chart-title">Taxa de Engajamento (%)</div><div class="chart-sub">Eng total ÷ seguidores × 100</div></div><canvas id="c-taxa" height="240"></canvas></div>
+    <div class="chart-card"><div class="chart-head"><div class="chart-title">Mix do Período</div><div class="chart-sub">Participação de cada tipo</div></div><canvas id="c-mix" height="240"></canvas></div>
+  </div>
+</div>
+
+<!-- ALCANCE -->
+<div class="tab-content" id="tab-alcance">
+  <div class="kpi-grid" id="kpi-alc"></div>
+  <div class="chart-row col-1"><div class="chart-card"><div class="chart-head"><div class="chart-title">Contas Alcançadas por Mês</div><div class="chart-sub">Evolução no período selecionado</div></div><canvas id="c-alc-bar" height="220"></canvas></div></div>
+  <div class="chart-row col-2">
+    <div class="chart-card"><div class="chart-head"><div class="chart-title">% Público via ADS</div><div class="chart-sub">Parcela do alcance impulsionada por tráfego pago</div></div><canvas id="c-ads" height="240"></canvas></div>
+    <div class="chart-card"><div class="chart-head"><div class="chart-title">Visualizações de Não Seguidores</div><div class="chart-sub">% das views por quem não segue a conta</div></div><canvas id="c-nonseg" height="240"></canvas></div>
+  </div>
+</div>
+
+<!-- AUDIÊNCIA -->
+<div class="tab-content" id="tab-audiencia">
+  <div class="pill-row" id="aud-pills"></div>
+  <div class="chart-row col-dem">
+    <div class="chart-card"><div class="chart-head"><div class="chart-title">Distribuição por Gênero</div><div class="chart-sub">Último mês do período selecionado</div></div><canvas id="c-genero" height="280"></canvas></div>
+    <div class="chart-card"><div class="chart-head"><div class="chart-title">Distribuição por Faixa Etária</div><div class="chart-sub">Último mês do período selecionado</div></div><canvas id="c-idade" height="280"></canvas></div>
+  </div>
+  <div class="chart-row col-1" style="margin-top:0"><div class="chart-card"><div class="chart-head"><div class="chart-title">Evolução de Gênero</div><div class="chart-sub">% Mulheres e Homens no período selecionado</div></div><canvas id="c-gen-evo" height="200"></canvas></div></div>
+</div>
+
+<!-- COMPORTAMENTO -->
+<div class="tab-content" id="tab-comportamento">
+  <div class="kpi-grid" id="kpi-comp"></div>
+  <div class="chart-row col-2">
+    <div class="chart-card"><div class="chart-head"><div class="chart-title">Visitas ao Perfil</div><div class="chart-sub">Usuários que acessaram o perfil por mês</div></div><canvas id="c-visitas" height="240"></canvas></div>
+    <div class="chart-card"><div class="chart-head"><div class="chart-title">Cliques no Link da Bio</div><div class="chart-sub">Acessos ao link externo por mês</div></div><canvas id="c-cliques" height="240"></canvas></div>
+  </div>
+  <div class="chart-row col-1"><div class="chart-card"><div class="chart-head"><div class="chart-title">Taxa de Conversão: Visita → Clique (%)</div><div class="chart-sub">% dos visitantes que clicaram no link</div></div><canvas id="c-conv" height="190"></canvas></div></div>
+</div>
+
+</div>
+
+<script>
+// ─── DATA ───────────────────────────────────────────────────────────────
+let D={
+  months:['Ago/25','Set/25','Out/25','Nov/25','Dez/25','Jan/26','Fev/26','Mar/26','Abr/26*'],
+  seguidores:[115800,116575,118863,120743,126891,130564,132508,133824,134474],
+  ganhos:[2408,1755,2362,2740,7120,4756,2953,2771,1193],
+  perdas:[915,918,720,860,972,1083,1009,919,605],
+  visualizacoes:[554426,441413,527865,695900,1133511,663914,644230,670277,450782],
+  curtidas:[18288,7915,4336,21263,49815,16159,19591,17592,12902],
+  comentarios:[1936,834,262,460,848,409,620,854,490],
+  compartilhamentos:[6016,2246,997,8997,16718,5435,7162,5077,4029],
+  repost:[67,124,101,1102,2706,896,1197,865,571],
+  salvamentos:[null,null,null,null,null,null,null,null,972],
+  visitasPerfil:[7068,6341,7574,6810,11883,8577,8336,10255,4143],
+  cliquesLink:[315,212,232,239,398,311,263,235,172],
+  homem:[0.1008,0.179,0.174,0.174,0.174,0.165,0.165,0.165,0.164],
+  mulher:[0.892,0.821,0.826,0.826,0.826,0.835,0.835,0.835,0.836],
+  i3544:[0.303,0.305,0.300,0.300,0.300,0.295,0.295,0.295,0.293],
+  i4554:[0.215,0.48,0.31,0.31,0.316,0.321,0.321,0.321,0.322],
+  i2534:[0.193,0.123,0.117,0.117,0.117,0.111,0.111,0.111,0.111],
+  i55:[0.128,0.079,0.080,0.080,0.080,0.083,0.261,0.261,0.262],
+  vizNaoSeg:[0.44,0.434,0.537,0.594,0.668,0.607,0.642,0.602,0.411],
+  contasAlc:[159232,121905,135127,316525,553294,288535,291312,266191,156517],
+  adsPerc:[0.115,0.109,0.236,0.118,0.183,0.295,0.238,0.258,0.164],
+};
+
+// ─── FILTER STATE ───────────────────────────────────────────────────────
+let F={from:0,to:D.months.length-1};
+
+function getSlice(){
+  const s={};
+  for(const k in D) s[k]=Array.isArray(D[k])?D[k].slice(F.from,F.to+1):D[k];
+  return s;
+}
+
+function setQuick(n,btn){
+  document.querySelectorAll('.fp').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('customWrap').classList.remove('open');
+  document.getElementById('btnCustom').classList.remove('active');
+  const tot=D.months.length;
+  F=n===0?{from:0,to:tot-1}:{from:Math.max(0,tot-n),to:tot-1};
+  refreshBadge();renderAll();
+}
+
+function toggleCustom(){
+  const wrap=document.getElementById('customWrap');
+  const btn=document.getElementById('btnCustom');
+  const open=wrap.classList.toggle('open');
+  btn.classList.toggle('active',open);
+  if(open){
+    document.querySelectorAll('.filter-pills .fp').forEach(b=>b.classList.remove('active'));
+  }
+}
+
+function applyCustom(){
+  const from=parseInt(document.getElementById('selFrom').value);
+  const to=parseInt(document.getElementById('selTo').value);
+  if(from>to){alert('O mês inicial deve ser anterior ao final.');return;}
+  F={from,to};refreshBadge();renderAll();
+}
+
+function refreshBadge(){
+  const lbl=F.from===F.to?D.months[F.from]:D.months[F.from]+' – '+D.months[F.to];
+  document.getElementById('periodBadge').textContent=lbl;
+  document.getElementById('nota-ov').style.display=D.months[F.to].includes('*')?'flex':'none';
+}
+
+function buildSelects(){
+  const sf=document.getElementById('selFrom'),st=document.getElementById('selTo');
+  sf.innerHTML=st.innerHTML='';
+  D.months.forEach((m,i)=>{
+    sf.innerHTML+=`<option value="${i}">${m}</option>`;
+    st.innerHTML+=`<option value="${i}"${i===D.months.length-1?' selected':''}>${m}</option>`;
+  });
+  sf.value='0';
+}
+
+// ─── CHART HELPERS ──────────────────────────────────────────────────────
+const CH={};
+const kill=id=>{if(CH[id]){CH[id].destroy();delete CH[id];}};
+const fmtN=(n,d=0)=>n==null?'—':n.toLocaleString('pt-BR',{maximumFractionDigits:d});
+const fmtK=n=>n==null?'—':n>=1e6?(n/1e6).toFixed(2)+'M':n>=1e3?(n/1e3).toFixed(1)+'K':fmtN(n);
+const fmtP=(n,mul=true)=>n==null?'—':(mul?n*100:n).toFixed(1)+'%';
+const last=a=>(a||[]).filter(v=>v!=null).at(-1);
+const prev=a=>(a||[]).filter(v=>v!=null).at(-2);
+const sum=a=>(a||[]).reduce((s,v)=>s+(v||0),0);
+const avg=a=>{const f=(a||[]).filter(v=>v!=null);return f.length?sum(f)/f.length:0;};
+const maxI=a=>a.indexOf(Math.max(...a.filter(Boolean)));
+const dPct=a=>{const l=last(a),p=prev(a);return p?((l-p)/p):null;};
+const dPctOf=(cur,p)=>p?((cur-p)/p):null;
+
+function dHtml(arr,prevVal){
+  const d=prevVal!==undefined?dPctOf(last(arr),prevVal):dPct(arr);
+  if(d===null||isNaN(d))return '';
+  const cls=d>=0?'up':'down',arrow=d>=0?'▲':'▼';
+  return `<div class="kpi-delta ${cls}">${arrow} ${Math.abs(d*100).toFixed(1)}% vs mês anterior</div>`;
+}
+
+function kpi(lbl,val,delta,col,sub=''){
+  return`<div class="kpi-card ${col}"><div class="kpi-lbl">${lbl}</div><div class="kpi-val">${val}</div>${delta}${sub?`<div class="kpi-sub">${sub}</div>`:''}</div>`;
+}
+
+const C={blue:'#0866FF',green:'#23C552',red:'#F84F39',orange:'#F5A623',purple:'#7B4FF0',teal:'#00C4B3',pink:'#DD2A7B'};
+const hex=(c,op)=>c+Math.round(op*255).toString(16).padStart(2,'0');
+
+const BS={responsive:true,maintainAspectRatio:true,plugins:{legend:{display:false},tooltip:{backgroundColor:'#1C1E21',titleColor:'#fff',bodyColor:'#CCC',padding:10,cornerRadius:8}},scales:{x:{grid:{display:false},ticks:{font:{size:10},color:'#65676B'}},y:{grid:{color:'#F0F2F5'},ticks:{font:{size:10},color:'#65676B'},border:{dash:[4,4]}}}};
+const BL={...BS,plugins:{...BS.plugins,legend:{display:true,position:'top',labels:{font:{size:10},boxWidth:10,padding:8}}}};
+
+// ─── RENDERS ────────────────────────────────────────────────────────────
+
+function renderOverview(){
+  const d=getSlice(),n=d.months.length,sing=n===1;
+  const eng=d.curtidas.map((v,i)=>(v||0)+(d.comentarios[i]||0)+(d.compartilhamentos[i]||0)+(d.repost[i]||0));
+  const taxa=eng.map((v,i)=>d.seguidores[i]?v/d.seguidores[i]:null);
+  const liq=d.ganhos.map((v,i)=>(v||0)-(d.perdas[i]||0));
+  const pS=F.from>0?D.seguidores[F.from-1]:null;
+  const pV=F.from>0?D.visualizacoes[F.from-1]:null;
+  const pA=F.from>0?D.contasAlc[F.from-1]:null;
+  const pE=F.from>0?(D.curtidas[F.from-1]||0)+(D.comentarios[F.from-1]||0)+(D.compartilhamentos[F.from-1]||0)+(D.repost[F.from-1]||0):null;
+
+  document.getElementById('kpi-overview').innerHTML=[
+    kpi('Seguidores (final)',fmtK(last(d.seguidores)),sing?dHtml([pS,last(d.seguidores)],pS):dHtml(d.seguidores),'c-blue',sing?'':'Líquido: +'+fmtK(sum(liq))),
+    kpi('Visualizações',fmtK(sing?last(d.visualizacoes):sum(d.visualizacoes)),sing?dHtml([pV,last(d.visualizacoes)],pV):dHtml(d.visualizacoes),'c-purple',sing?'mês selecionado':'total acumulado'),
+    kpi('Contas Alcançadas',fmtK(sing?last(d.contasAlc):sum(d.contasAlc)),sing?dHtml([pA,last(d.contasAlc)],pA):dHtml(d.contasAlc),'c-orange',sing?'mês selecionado':'total acumulado'),
+    kpi('Engajamento Total',fmtK(sing?last(eng):sum(eng)),sing?dHtml([pE,last(eng)],pE):dHtml(eng),'c-green',sing?'mês selecionado':'total acumulado'),
+    kpi('Taxa de Engajamento',fmtP(last(taxa)),'','c-teal','último mês do período'),
+    kpi(sing?'Crescimento Líquido':'Pico de Visualizações',sing?fmtN(last(liq)):d.months[maxI(d.visualizacoes)],'','c-blue',sing?'ganhos – perdas':fmtK(d.visualizacoes[maxI(d.visualizacoes)])+' views'),
+  ].join('');
+
+  kill('c-viz');
+  CH['c-viz']=new Chart(document.getElementById('c-viz'),{type:'bar',data:{labels:d.months,datasets:[{data:d.visualizacoes,backgroundColor:d.months.map((_,i,a)=>i===a.length-1?hex(C.purple,.5):hex(C.purple,.82)),borderRadius:6,borderSkipped:false}]},options:{...BS,plugins:{...BS.plugins,tooltip:{...BS.plugins.tooltip,callbacks:{label:c=>'Visualizações: '+fmtN(c.raw)}}}}});
+
+  kill('c-alc-ov');
+  CH['c-alc-ov']=new Chart(document.getElementById('c-alc-ov'),{type:'line',data:{labels:d.months,datasets:[{data:d.contasAlc,borderColor:C.orange,backgroundColor:hex(C.orange,.12),fill:true,tension:.35,pointRadius:4,pointBackgroundColor:C.orange,pointBorderColor:'#fff',pointBorderWidth:2,borderWidth:2.5}]},options:{...BS,plugins:{...BS.plugins,tooltip:{...BS.plugins.tooltip,callbacks:{label:c=>'Alcance: '+fmtN(c.raw)}}}}});
+
+  kill('c-eng-ov');
+  CH['c-eng-ov']=new Chart(document.getElementById('c-eng-ov'),{type:'bar',data:{labels:d.months,datasets:[
+    {label:'Curtidas',data:d.curtidas,backgroundColor:hex(C.blue,.85),stack:'s',borderRadius:4},
+    {label:'Compartilhamentos',data:d.compartilhamentos,backgroundColor:hex(C.orange,.85),stack:'s'},
+    {label:'Comentários',data:d.comentarios,backgroundColor:hex(C.green,.85),stack:'s'},
+    {label:'Repost',data:d.repost,backgroundColor:hex(C.purple,.85),stack:'s'},
+  ]},options:{...BL,scales:{...BS.scales,x:{...BS.scales.x,stacked:true},y:{...BS.scales.y,stacked:true}}}});
+
+  kill('c-seg-ov');
+  CH['c-seg-ov']=new Chart(document.getElementById('c-seg-ov'),{type:'bar',data:{labels:d.months,datasets:[
+    {label:'Ganhos',data:d.ganhos,backgroundColor:hex(C.green,.85),borderRadius:4},
+    {label:'Perdas',data:d.perdas,backgroundColor:hex(C.red,.75),borderRadius:4},
+  ]},options:{...BL}});
+}
+
+function renderSeguidores(){
+  const d=getSlice(),n=d.months.length,sing=n===1;
+  const liq=d.ganhos.map((v,i)=>(v||0)-(d.perdas[i]||0));
+  const pS=F.from>0?D.seguidores[F.from-1]:null;
+
+  document.getElementById('kpi-seg').innerHTML=[
+    kpi('Total Seguidores',fmtN(last(d.seguidores)),sing?dHtml([pS,last(d.seguidores)],pS):dHtml(d.seguidores),'c-blue'),
+    kpi('Ganhos no Período',fmtN(sum(d.ganhos)),'','c-green',sing?'mês':'acumulado'),
+    kpi('Perdas no Período',fmtN(sum(d.perdas)),'','c-red',sing?'mês':'acumulado'),
+    kpi('Crescimento Líquido',fmtN(sum(liq)),'','c-teal','ganhos – perdas'),
+    kpi('Melhor Mês (Ganhos)',d.months[maxI(d.ganhos)],'','c-purple',fmtN(d.ganhos[maxI(d.ganhos)])+' ganhos'),
+    kpi('Variação da Base',fmtP((last(d.seguidores)-d.seguidores[0])/d.seguidores[0]),'','c-orange',d.months[0]+' → '+d.months[n-1]),
+  ].join('');
+
+  kill('c-seg-line');
+  CH['c-seg-line']=new Chart(document.getElementById('c-seg-line'),{type:'line',data:{labels:d.months,datasets:[{data:d.seguidores,borderColor:C.blue,backgroundColor:hex(C.blue,.1),fill:true,tension:.2,pointRadius:5,pointBackgroundColor:C.blue,pointBorderColor:'#fff',pointBorderWidth:2,borderWidth:2.5}]},options:{...BS,plugins:{...BS.plugins,tooltip:{...BS.plugins.tooltip,callbacks:{label:c=>'Seguidores: '+fmtN(c.raw)}}}}});
+
+  kill('c-gp');
+  CH['c-gp']=new Chart(document.getElementById('c-gp'),{type:'bar',data:{labels:d.months,datasets:[
+    {label:'Ganhos',data:d.ganhos,backgroundColor:hex(C.green,.85),borderRadius:4},
+    {label:'Perdas',data:d.perdas,backgroundColor:hex(C.red,.75),borderRadius:4},
+  ]},options:{...BL}});
+
+  kill('c-liq');
+  CH['c-liq']=new Chart(document.getElementById('c-liq'),{type:'bar',data:{labels:d.months,datasets:[{data:liq,backgroundColor:liq.map(v=>v>=0?hex(C.teal,.85):hex(C.red,.75)),borderRadius:4}]},options:{...BS,plugins:{...BS.plugins,tooltip:{...BS.plugins.tooltip,callbacks:{label:c=>'Líquido: '+fmtN(c.raw)}}}}});
+}
+
+function renderEngajamento(){
+  const d=getSlice();
+  const eng=d.curtidas.map((v,i)=>(v||0)+(d.comentarios[i]||0)+(d.compartilhamentos[i]||0)+(d.repost[i]||0));
+  const taxa=eng.map((v,i)=>d.seguidores[i]?v/d.seguidores[i]*100:null);
+
+  document.getElementById('kpi-eng').innerHTML=[
+    kpi('Curtidas',fmtK(sum(d.curtidas)),dHtml(d.curtidas),'c-blue','acumulado'),
+    kpi('Comentários',fmtK(sum(d.comentarios)),dHtml(d.comentarios),'c-green','acumulado'),
+    kpi('Compartilhamentos',fmtK(sum(d.compartilhamentos)),dHtml(d.compartilhamentos),'c-orange','acumulado'),
+    kpi('Reposts',fmtK(sum(d.repost)),dHtml(d.repost),'c-purple','acumulado'),
+    kpi('Eng. Último Mês',fmtK(last(eng)),dHtml(eng),'c-teal',''),
+    kpi('Taxa Eng. Média',fmtP(avg(taxa.filter(Boolean))/100),'','c-pink','eng ÷ seguidores'),
+  ].join('');
+
+  kill('c-eng-stack');
+  CH['c-eng-stack']=new Chart(document.getElementById('c-eng-stack'),{type:'bar',data:{labels:d.months,datasets:[
+    {label:'Curtidas',data:d.curtidas,backgroundColor:hex(C.blue,.85),stack:'s',borderRadius:4},
+    {label:'Compartilhamentos',data:d.compartilhamentos,backgroundColor:hex(C.orange,.85),stack:'s'},
+    {label:'Comentários',data:d.comentarios,backgroundColor:hex(C.green,.85),stack:'s'},
+    {label:'Repost',data:d.repost,backgroundColor:hex(C.purple,.85),stack:'s'},
+  ]},options:{...BL,scales:{...BS.scales,x:{...BS.scales.x,stacked:true},y:{...BS.scales.y,stacked:true}}}});
+
+  kill('c-taxa');
+  CH['c-taxa']=new Chart(document.getElementById('c-taxa'),{type:'line',data:{labels:d.months,datasets:[{data:taxa,borderColor:C.teal,backgroundColor:hex(C.teal,.12),fill:true,tension:.35,pointRadius:4,pointBackgroundColor:C.teal,pointBorderColor:'#fff',pointBorderWidth:2,borderWidth:2}]},options:{...BS,plugins:{...BS.plugins,tooltip:{...BS.plugins.tooltip,callbacks:{label:c=>'Taxa: '+(c.raw||0).toFixed(2)+'%'}}},scales:{...BS.scales,y:{...BS.scales.y,ticks:{...BS.scales.y.ticks,callback:v=>v.toFixed(1)+'%'}}}}});
+
+  const tots={Curtidas:sum(d.curtidas),Compartilhamentos:sum(d.compartilhamentos),Comentários:sum(d.comentarios),Repost:sum(d.repost)};
+  const tot=sum(Object.values(tots));
+  kill('c-mix');
+  CH['c-mix']=new Chart(document.getElementById('c-mix'),{type:'doughnut',data:{labels:Object.keys(tots),datasets:[{data:Object.values(tots),backgroundColor:[C.blue,C.orange,C.green,C.purple],borderWidth:2,borderColor:'#fff'}]},options:{responsive:true,maintainAspectRatio:true,cutout:'65%',plugins:{legend:{display:true,position:'bottom',labels:{font:{size:11},padding:10}},tooltip:{backgroundColor:'#1C1E21',titleColor:'#fff',bodyColor:'#CCC',padding:10,callbacks:{label:c=>c.label+': '+fmtK(c.raw)+' ('+(c.raw/tot*100).toFixed(1)+'%)'}}}}});
+}
+
+function renderAlcance(){
+  const d=getSlice();
+  document.getElementById('kpi-alc').innerHTML=[
+    kpi('Alcance Último Mês',fmtK(last(d.contasAlc)),dHtml(d.contasAlc),'c-orange','contas únicas'),
+    kpi('Total no Período',fmtK(sum(d.contasAlc)),'','c-blue','acumulado'),
+    kpi('Pico de Alcance',fmtK(Math.max(...d.contasAlc)),'','c-green',d.months[maxI(d.contasAlc)]),
+    kpi('Média Mensal',fmtK(Math.round(avg(d.contasAlc))),'','c-teal','média do período'),
+    kpi('% ADS Último Mês',fmtP(last(d.adsPerc)),dHtml(d.adsPerc),'c-purple','tráfego pago'),
+    kpi('Viz. Não Seguidores',fmtP(last(d.vizNaoSeg)),dHtml(d.vizNaoSeg),'c-pink','último mês'),
+  ].join('');
+
+  kill('c-alc-bar');
+  CH['c-alc-bar']=new Chart(document.getElementById('c-alc-bar'),{type:'bar',data:{labels:d.months,datasets:[
+    {data:d.contasAlc,backgroundColor:d.months.map((_,i,a)=>i===a.length-1?hex(C.orange,.5):hex(C.orange,.82)),borderRadius:6,type:'bar'},
+    {data:d.contasAlc,borderColor:C.orange,backgroundColor:'transparent',type:'line',tension:.3,pointRadius:4,pointBackgroundColor:C.orange,pointBorderColor:'#fff',pointBorderWidth:2,borderWidth:2},
+  ]},options:{...BS,plugins:{...BS.plugins,tooltip:{...BS.plugins.tooltip,callbacks:{label:c=>c.datasetIndex===0?'Contas: '+fmtN(c.raw):''}}}}});
+
+  kill('c-ads');
+  CH['c-ads']=new Chart(document.getElementById('c-ads'),{type:'line',data:{labels:d.months,datasets:[{data:d.adsPerc.map(v=>v*100),borderColor:C.purple,backgroundColor:hex(C.purple,.12),fill:true,tension:.3,pointRadius:4,pointBackgroundColor:C.purple,pointBorderColor:'#fff',pointBorderWidth:2,borderWidth:2}]},options:{...BS,plugins:{...BS.plugins,tooltip:{...BS.plugins.tooltip,callbacks:{label:c=>'ADS: '+(c.raw||0).toFixed(1)+'%'}}},scales:{...BS.scales,y:{...BS.scales.y,ticks:{...BS.scales.y.ticks,callback:v=>v+'%'}}}}});
+
+  kill('c-nonseg');
+  CH['c-nonseg']=new Chart(document.getElementById('c-nonseg'),{type:'line',data:{labels:d.months,datasets:[{data:d.vizNaoSeg.map(v=>v*100),borderColor:C.pink,backgroundColor:hex(C.pink,.12),fill:true,tension:.3,pointRadius:4,pointBackgroundColor:C.pink,pointBorderColor:'#fff',pointBorderWidth:2,borderWidth:2}]},options:{...BS,plugins:{...BS.plugins,tooltip:{...BS.plugins.tooltip,callbacks:{label:c=>'Não Seg: '+(c.raw||0).toFixed(1)+'%'}}},scales:{...BS.scales,y:{...BS.scales.y,ticks:{...BS.scales.y.ticks,callback:v=>v+'%'}}}}});
+}
+
+function renderAudiencia(){
+  const d=getSlice(),li=d.months.length-1;
+  document.getElementById('aud-pills').innerHTML=`
+    <div class="pill">🕐 Pico: 09h / 12h / 18h</div>
+    <div class="pill">📅 Maior atividade: fins de semana</div>
+    <div class="pill">👩 ${fmtP(d.mulher[li])} mulheres</div>
+    <div class="pill">👨 ${fmtP(d.homem[li])} homens</div>
+    <div class="pill">🎂 Principal: 35–44 (${fmtP(d.i3544[li])})</div>
+    <div class="pill">📊 Ref.: ${d.months[li]}</div>
+  `;
+  kill('c-genero');
+  CH['c-genero']=new Chart(document.getElementById('c-genero'),{type:'doughnut',data:{labels:['Mulheres','Homens'],datasets:[{data:[d.mulher[li]*100,d.homem[li]*100],backgroundColor:[C.pink,C.blue],borderWidth:3,borderColor:'#fff'}]},options:{responsive:true,maintainAspectRatio:true,cutout:'60%',plugins:{legend:{display:true,position:'bottom',labels:{font:{size:12},padding:12}},tooltip:{backgroundColor:'#1C1E21',titleColor:'#fff',bodyColor:'#CCC',padding:10,callbacks:{label:c=>c.label+': '+c.raw.toFixed(1)+'%'}}}}});
+
+  kill('c-idade');
+  CH['c-idade']=new Chart(document.getElementById('c-idade'),{type:'bar',data:{labels:['25–34','35–44','45–54','55+'],datasets:[{data:[d.i2534[li]*100,d.i3544[li]*100,d.i4554[li]*100,d.i55[li]*100],backgroundColor:[C.blue,C.orange,C.purple,C.teal],borderRadius:6}]},options:{...BS,indexAxis:'y',plugins:{...BS.plugins,tooltip:{...BS.plugins.tooltip,callbacks:{label:c=>c.raw.toFixed(1)+'%'}}},scales:{x:{...BS.scales.x,ticks:{...BS.scales.x.ticks,callback:v=>v+'%'}},y:{grid:{display:false},ticks:{font:{size:12},color:'#65676B'}}}}});
+
+  kill('c-gen-evo');
+  CH['c-gen-evo']=new Chart(document.getElementById('c-gen-evo'),{type:'line',data:{labels:d.months,datasets:[
+    {label:'Mulheres',data:d.mulher.map(v=>v*100),borderColor:C.pink,fill:false,tension:.2,pointRadius:4,pointBackgroundColor:C.pink,borderWidth:2},
+    {label:'Homens',data:d.homem.map(v=>v*100),borderColor:C.blue,fill:false,tension:.2,pointRadius:4,pointBackgroundColor:C.blue,borderWidth:2},
+  ]},options:{...BL,scales:{...BS.scales,y:{...BS.scales.y,ticks:{...BS.scales.y.ticks,callback:v=>v+'%'}}}}});
+}
+
+function renderComportamento(){
+  const d=getSlice(),n=d.months.length,sing=n===1;
+  const conv=d.visitasPerfil.map((v,i)=>v&&d.cliquesLink[i]?d.cliquesLink[i]/v*100:null);
+  const pV=F.from>0?D.visitasPerfil[F.from-1]:null;
+  const pC=F.from>0?D.cliquesLink[F.from-1]:null;
+
+  document.getElementById('kpi-comp').innerHTML=[
+    kpi('Visitas ao Perfil',fmtK(sing?last(d.visitasPerfil):sum(d.visitasPerfil)),sing?dHtml([pV,last(d.visitasPerfil)],pV):dHtml(d.visitasPerfil),'c-blue',sing?'mês selecionado':'acumulado'),
+    kpi('Média de Visitas',fmtK(Math.round(avg(d.visitasPerfil))),'','c-teal','média mensal'),
+    kpi('Cliques no Link',fmtN(sing?last(d.cliquesLink):sum(d.cliquesLink)),sing?dHtml([pC,last(d.cliquesLink)],pC):dHtml(d.cliquesLink),'c-green',sing?'mês selecionado':'acumulado'),
+    kpi('Média de Cliques',fmtN(Math.round(avg(d.cliquesLink))),'','c-orange','média mensal'),
+    kpi('Taxa Conv. Média',fmtP(sum(d.cliquesLink)/sum(d.visitasPerfil)),'','c-purple','visita → clique'),
+    kpi('Pico de Visitas',fmtK(Math.max(...d.visitasPerfil.filter(Boolean))),'','c-pink',d.months[maxI(d.visitasPerfil)]),
+  ].join('');
+
+  kill('c-visitas');
+  CH['c-visitas']=new Chart(document.getElementById('c-visitas'),{type:'bar',data:{labels:d.months,datasets:[{data:d.visitasPerfil,backgroundColor:hex(C.blue,.82),borderRadius:6}]},options:{...BS,plugins:{...BS.plugins,tooltip:{...BS.plugins.tooltip,callbacks:{label:c=>'Visitas: '+fmtN(c.raw)}}}}});
+
+  kill('c-cliques');
+  CH['c-cliques']=new Chart(document.getElementById('c-cliques'),{type:'bar',data:{labels:d.months,datasets:[{data:d.cliquesLink,backgroundColor:hex(C.green,.82),borderRadius:6}]},options:{...BS,plugins:{...BS.plugins,tooltip:{...BS.plugins.tooltip,callbacks:{label:c=>'Cliques: '+fmtN(c.raw)}}}}});
+
+  kill('c-conv');
+  CH['c-conv']=new Chart(document.getElementById('c-conv'),{type:'line',data:{labels:d.months,datasets:[{data:conv,borderColor:C.purple,backgroundColor:hex(C.purple,.12),fill:true,tension:.35,pointRadius:4,pointBackgroundColor:C.purple,pointBorderColor:'#fff',pointBorderWidth:2,borderWidth:2}]},options:{...BS,plugins:{...BS.plugins,tooltip:{...BS.plugins.tooltip,callbacks:{label:c=>'Conv: '+(c.raw||0).toFixed(2)+'%'}}},scales:{...BS.scales,y:{...BS.scales.y,ticks:{...BS.scales.y.ticks,callback:v=>v.toFixed(1)+'%'}}}}});
+}
+
+function renderAll(){renderOverview();renderSeguidores();renderEngajamento();renderAlcance();renderAudiencia();renderComportamento();}
+
+// ─── TABS ────────────────────────────────────────────────────────────────
+document.querySelectorAll('.tab').forEach(t=>{
+  t.addEventListener('click',()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    document.getElementById('tab-'+t.dataset.tab).classList.add('active');
+  });
+});
+
+// ─── FILE UPLOAD ─────────────────────────────────────────────────────────
+function cleanVal(v){
+  if(v===null||v===undefined)return null;
+  if(typeof v==='number'){const s=String(v),m=s.match(/^(\d+)\.(\d{3})$/);if(m&&m[1]!=='0')return parseInt(m[1]+m[2]);return v;}
+  const s=String(v).trim();
+  if(!s||s==='-')return null;
+  const ads=s.match(/([\d][,\.\d]*)\s*%?\s*ADS/i);
+  if(ads){const n=parseFloat(ads[1].replace(',','.'));return n>1?n/100:n;}
+  if(s.includes('%'))return parseFloat(s.replace('%','').replace(',','.').trim())/100;
+  const tm=s.match(/^(\d+)\.(\d{3})$/);
+  if(tm&&tm[1]!=='0')return parseInt(tm[1]+tm[2]);
+  return parseFloat(s.replace(',','.'));
+}
+
+function parseXLSX(wb){
+  const sh=wb.Sheets[wb.SheetNames[0]];
+  const aoa=XLSX.utils.sheet_to_json(sh,{header:1,defval:null,raw:true});
+  const aoaFmt=XLSX.utils.sheet_to_json(sh,{header:1,defval:null,raw:false});
+  const hi=aoa.findIndex(r=>String(r[0]||'').trim()==='Mês');
+  if(hi===-1)return null;
+  const hRow=aoa[hi];
+  const hRowFmt=aoaFmt[hi]||hRow;
+
+  const mMap={Agosto:'Ago',Setembro:'Set',Outubro:'Out',Novembro:'Nov',Dezembro:'Dez',
+              Janeiro:'Jan',Fevereiro:'Fev',Março:'Mar',Abril:'Abr',Maio:'Mai',Junho:'Jun',Julho:'Jul',
+              January:'Jan',February:'Fev',March:'Mar',April:'Abr',May:'Mai',June:'Jun',
+              July:'Jul',August:'Ago',September:'Set',October:'Out',November:'Nov',December:'Dez'};
+  const NUM_MONTHS=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+  const excelSerial=serial=>{const d=new Date(Math.round((serial-25569)*86400*1000));return new Date(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate());};
+
+  const parseMonthVal=v=>{
+    if(v==null) return null;
+    if(v instanceof Date) return v;
+    if(typeof v==='number'&&v>40000&&v<60000) return excelSerial(v);
+    const s=String(v).trim();
+    if(!s||s==='NaT') return null;
+    const numVal=Number(s);
+    if(s.match(/^\d{5}$/)&&numVal>40000&&numVal<60000) return excelSerial(numVal);
+    if(s.match(/^\d{4}-\d{2}/)){
+      const m2=s.match(/^(\d{4})-(\d{2})(?:-(\d{2}))?/);
+      if(m2) return new Date(parseInt(m2[1]),parseInt(m2[2])-1,parseInt(m2[3]||'1'));
+    }
+    const parts=s.replace(/[\/]/g,' ').split(/[\s\-]+/);
+    const m=parts[0],yr=parts[1];
+    if(mMap[m]&&yr){
+      const fullYr=yr.length===2?'20'+yr:yr;
+      const monthIdx=NUM_MONTHS.findIndex(mn=>mn===m||mMap[mn]===m);
+      if(monthIdx>=0) return new Date(parseInt(fullYr),monthIdx,1);
+    }
+    return null;
+  };
+
+  // NOVA LÓGICA: itera sobre TODAS as colunas do cabeçalho, sem contar totalCols.
+  // Inclui qualquer coluna cujo cabeçalho seja um mês válido E tenha ao menos 1 dado real abaixo.
+  const monthCols=[];
+  const months=[];
+  for(let col=1;col<hRow.length;col++){
+    const headerVal=hRow[col];
+    if(headerVal==null||String(headerVal).trim()===''||String(headerVal).trim()==='NaT') continue;
+    let dt=parseMonthVal(headerVal);
+    if(!dt||isNaN(dt.getTime())) dt=parseMonthVal(hRowFmt[col]);
+    if(!dt||isNaN(dt.getTime())) continue;
+    // Verifica se há ao menos 1 dado real nessa coluna
+    const hasData=aoa.slice(hi+1).some(row=>{
+      const v=row[col];
+      if(v==null) return false;
+      const sv=String(v).trim();
+      return sv!==''&&sv!=='NaT'&&sv!=='-';
+    });
+    if(!hasData) continue;
+    monthCols.push(col);
+    const mn=NUM_MONTHS[dt.getMonth()];
+    months.push((mMap[mn]||mn.slice(0,3))+'/'+(dt.getFullYear()+'').slice(-2));
+  }
+
+  // Marcador de mês parcial
+  const r0=aoa[0]||[];
+  if(monthCols.length){
+    const lastCol=monthCols[monthCols.length-1];
+    const partial=String(r0[lastCol]||'').match(/\d+\s*a\s*\d+|SEMANA/i);
+    if(partial) months[months.length-1]+='*';
+  }
+
+  const find=name=>aoa.find(r=>String(r[0]||'').includes(name));
+  const findX=name=>aoa.find(r=>String(r[0]||'').trim()===name);
+  const ex=row=>row?monthCols.map(col=>cleanVal(row[col])):new Array(monthCols.length).fill(null);
+  return {
+    months,
+    seguidores:        ex(find('Quantidade de seguidores')),
+    ganhos:            ex(find('Crescimento de seguidores (ganhos)')),
+    perdas:            ex(find('Crescimento de seguidores (perdas)')),
+    visualizacoes:     ex(findX('Visualizações')),
+    curtidas:          ex(find('Curtidas')),
+    comentarios:       ex(find('Comentários')),
+    compartilhamentos: ex(find('Compartilhamentos')),
+    repost:            ex(find('Repost')),
+    salvamentos:       ex(find('Salvamentos')),
+    visitasPerfil:     ex(find('Visitas ao perfil')),
+    cliquesLink:       ex(find('Cliques no site')||find('Cliques no link')),
+    homem:             ex(find('Homem')),
+    mulher:            ex(find('Mulher')),
+    i3544:             ex(find('35-44')),
+    i4554:             ex(find('45-54')),
+    i2534:             ex(find('25-34')),
+    i55:               ex(find('55+')),
+    vizNaoSeg:         ex(find('Visualizações Não seguidores')),
+    contasAlc:         ex(find('Contas Alcançadas')),
+    adsPerc:           ex(find('Público alcançado')),
+  };
+}
+
+// ─── LOCALSTORAGE PERSISTENCE ────────────────────────────────────────────
+const LS_KEY = 'ig_dashboard_sheets_v1';
+const LS_DATE = 'ig_dashboard_sheets_date_v1';
+
+function saveToStorage(data, dateStr) {
+  try {
+    localStorage.setItem(LS_KEY, JSON.stringify(data));
+    localStorage.setItem(LS_DATE, dateStr);
+  } catch(e) { console.warn('Não foi possível salvar no localStorage:', e); }
+}
+
+function loadFromStorage() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    const date = localStorage.getItem(LS_DATE);
+    if (raw) return { data: JSON.parse(raw), date };
+  } catch(e) { console.warn('Erro ao carregar localStorage:', e); }
+  return null;
+}
+
+function applyData(parsed, dateStr) {
+  D = parsed;
+  F = {from: 0, to: D.months.length - 1};
+  document.querySelectorAll('.fp').forEach(b=>b.classList.remove('active'));
+  document.querySelector('.fp[data-q="0"]').classList.add('active');
+  document.getElementById('customWrap').classList.remove('open');
+  document.getElementById('btnCustom').classList.remove('active');
+  document.getElementById('lastUpdate').textContent = '🔄 Atualizado: ' + dateStr;
+  buildSelects(); refreshBadge(); renderAll();
+}
+
+// Google Sheets configuration
+const SHEET_ID = '1a5fVPBMYVDoGWn8teeQzdNW_pj_AGgkstHMA9ZPLvHU';
+const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSvT1qniHoRn6sok1TB--6OtkB4GobZOhe2KSpBD-GedlaSTdmGMgJAWj8mkI6AN2PTaKimzsjuBPyT/pub?gid=0&single=true&output=csv';
+
+function syncFromSheets() {
+  const btn = document.getElementById('syncBtn');
+  const status = document.getElementById('lastUpdate');
+  btn.disabled = true;
+  btn.textContent = '⏳ Sincronizando...';
+  status.textContent = '⏳ Baixando dados do Google Sheets...';
+  
+  fetch(CSV_URL)
+    .then(response => {
+      if (!response.ok) throw new Error('Erro ao acessar Google Sheets. Verifique se a planilha está pública.');
+      return response.text();
+    })
+    .then(csv => {
+      status.textContent = '⚙️ Processando dados...';
+      const parsed = parseCSV(csv);
+      if (!parsed) {
+        throw new Error('Estrutura da planilha não reconhecida. Verifique se a linha "Mês" existe.');
+      }
+      const dateStr = new Date().toLocaleString('pt-BR', {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+      saveToStorage(parsed, dateStr);
+      applyData(parsed, dateStr);
+      status.textContent = `✅ Atualizado: ${dateStr}`;
+      btn.textContent = '🔄 Atualizar Agora';
+      btn.disabled = false;
+    })
+    .catch(err => {
+      console.error('Erro ao sincronizar:', err);
+      status.textContent = '❌ Erro: ' + err.message;
+      btn.textContent = '🔄 Tentar Novamente';
+      btn.disabled = false;
+      alert('Erro ao sincronizar com Google Sheets:\n\n' + err.message + '\n\nVerifique se a planilha está compartilhada como "Qualquer pessoa com o link".');
+    });
+}
+
+function parseCSV(csv) {
+  const lines = csv.trim().split('\n').map(line => {
+    // Parse CSV with quoted fields
+    const fields = [];
+    let field = '';
+    let inQuotes = false;
+    for (let i = 0; i < line.length; i++) {
+      const char = line[i];
+      if (char === '"') {
+        if (inQuotes && line[i+1] === '"') {
+          field += '"';
+          i++;
+        } else {
+          inQuotes = !inQuotes;
+        }
+      } else if (char === ',' && !inQuotes) {
+        fields.push(field.trim());
+        field = '';
+      } else {
+        field += char;
+      }
+    }
+    fields.push(field.trim());
+    return fields;
+  });
+  
+  // Find "Mês" header row
+  const hi = lines.findIndex(row => row[0] && row[0].trim() === 'Mês');
+  if (hi === -1) return null;
+  
+  const hRow = lines[hi];
+  const mMap = {
+    Agosto:'Ago',Setembro:'Set',Outubro:'Out',Novembro:'Nov',Dezembro:'Dez',
+    Janeiro:'Jan',Fevereiro:'Fev',Março:'Mar',Abril:'Abr',Maio:'Mai',Junho:'Jun',Julho:'Jul'
+  };
+  const NUM_MONTHS = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+  
+  const parseMonthVal = v => {
+    if (!v) return null;
+    const s = v.trim();
+    if (!s || s === 'NaT') return null;
+    // Try "Mes YYYY" or "Mes/YY" format
+    const parts = s.replace(/[\/]/g, ' ').split(/[\s\-]+/);
+    if (parts.length >= 2) {
+      const m = parts[0], yr = parts[1];
+      if (mMap[m] && yr) {
+        const fullYr = yr.length === 2 ? '20' + yr : yr;
+        const monthIdx = NUM_MONTHS.findIndex(mn => mn === m || mMap[mn] === m);
+        if (monthIdx >= 0) return new Date(parseInt(fullYr), monthIdx, 1);
+      }
+    }
+    return null;
+  };
+  
+  // Find month columns
+  const monthCols = [];
+  const months = [];
+  for (let col = 1; col < hRow.length; col++) {
+    const v = hRow[col];
+    if (!v || v.trim() === '') continue;
+    const dt = parseMonthVal(v);
+    if (!dt || isNaN(dt.getTime())) continue;
+    // Check if column has data
+    const hasData = lines.slice(hi + 1).some(row => {
+      const val = row[col];
+      return val && val.trim() !== '' && val.trim() !== '-' && val.trim() !== 'NaT';
+    });
+    if (!hasData) continue;
+    monthCols.push(col);
+    const mn = NUM_MONTHS[dt.getMonth()];
+    months.push((mMap[mn] || mn.slice(0, 3)) + '/' + (dt.getFullYear() + '').slice(-2));
+  }
+  
+  const find = name => lines.find(row => row[0] && row[0].includes(name));
+  const findX = name => lines.find(row => row[0] && row[0].trim() === name);
+  const ex = row => row ? monthCols.map(col => cleanVal(row[col])) : new Array(monthCols.length).fill(null);
+  
+  return {
+    months,
+    seguidores: ex(find('Quantidade de seguidores')),
+    ganhos: ex(find('Crescimento de seguidores (ganhos)')),
+    perdas: ex(find('Crescimento de seguidores (perdas)')),
+    visualizacoes: ex(findX('Visualizações')),
+    curtidas: ex(find('Curtidas')),
+    comentarios: ex(find('Comentários')),
+    compartilhamentos: ex(find('Compartilhamentos')),
+    repost: ex(find('Repost')),
+    salvamentos: ex(find('Salvamentos')),
+    visitasPerfil: ex(find('Visitas ao perfil')),
+    cliquesLink: ex(find('Cliques no site') || find('Cliques no link')),
+    homem: ex(find('Homem')),
+    mulher: ex(find('Mulher')),
+    i3544: ex(find('35-44')),
+    i4554: ex(find('45-54')),
+    i2534: ex(find('25-34')),
+    i55: ex(find('55+')),
+    vizNaoSeg: ex(find('Visualizações Não seguidores')),
+    contasAlc: ex(find('Contas Alcançadas')),
+    adsPerc: ex(find('Público alcançado')),
+  };
+}
+
+function handleFile(e){
+  const file=e.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    try{
+      const wb=XLSX.read(ev.target.result,{type:'array',cellDates:true});
+      const parsed=parseXLSX(wb);
+      if(!parsed){alert('Estrutura não reconhecida.');return;}
+      const dateStr = new Date().toLocaleDateString('pt-BR', {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+      saveToStorage(parsed, dateStr);
+      applyData(parsed, dateStr);
+    }catch(err){alert('Erro: '+err.message);console.error(err);}
+    e.target.value='';
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+// ─── INIT ────────────────────────────────────────────────────────────────
+// Auto-sync from Google Sheets on load
+const saved = loadFromStorage();
+if (saved) {
+  const monthsOk = saved.data && saved.data.months && saved.data.months.every(m => /[A-Za-z]/.test(m));
+  if (monthsOk) {
+    applyData(saved.data, saved.date);
+  }
+}
+// Sync from Google Sheets (will update if newer data available)
+syncFromSheets();
+
+// Auto-refresh every 5 minutes
+setInterval(() => {
+  console.log('Auto-refreshing from Google Sheets...');
+  syncFromSheets();
+}, 5 * 60 * 1000);
+</script>
+</body>
+</html>
